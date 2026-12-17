@@ -1,0 +1,61 @@
+IONOS Mototour Widget - Live Demo Page Appearance Description
+
+PAGE LAYOUT:
+============
+
+The test page has a clean, professional appearance with:
+
+1. Header: 'IONOS Mototour Widget - Live Demo' in dark blue (#1e3a5f)
+2. Section 1: Embedded Widget - iframe showing the full interactive booking widget
+3. Section 2: How It Functions - numbered list of the user journey (5 steps)
+4. Section 3: Embed Snippet - code block with copy-paste HTML for IONOS
+5. Section 4: Admin Panel - login credentials + link to admin interface
+
+VISUAL STYLE:
+-------------
+
+• White cards with #e2e8f0 borders and drop shadows (16px radius)
+• Dark blue accent color (#1e3a5f) for headers and active elements
+• Light gray text (#64748b) for descriptions and secondary text
+• Proper spacing (20-24px margins/paddings throughout)
+- Responsive design works down to mobile width (600px breakpoint)
+
+WIDGET IFRAME CONTENT (950px high):
+------------------------------------
+
+Shows the complete interactive booking widget with:
+
+• Program header (name "Alps Mountain Tour" + description + "14D/13N")
+• Date selector dropdown with available spots
+• Motorcycle cards (brand: BMW, model: R1250GS, year: 2024, CC: 1250, price/day: $110)
+• Hotel options (4 stars, location: Zermatt, price/night: $180)
+• Activities list (any activities defined for the program)
+• Live price breakdown that updates interactively as user selects date/motorcycle/hotel
+• Booking form with fields: name, email, phone, notes
+• Submit request button
+
+COLOR SCHEME:
+-------------
+
+• Header background: #1e3a5f
+• Card background: #fff
+• Border color: #e2e8f0
+• Primary text: #111827
+• Secondary text: #64748b
+• Active/interactive: #111827
+• Success/positive elements: #10b981 green tones
+
+FEATURES DEMONSTRATED:
+---------------------
+
+• Widget loads with program data (dates, motorcycles, hotels, activities)
+• Date selection with spot counting and price update
+• Motorcycle selection with daily price addition
+• Hotel selection with nightly price addition
+• Live total price calculation (base + moto × days + hotel × nights)
+• Booking form submission (stores in DB with "pending" status)
+• Embed snippet copying for IONOS deployment
+• Admin panel access (login: admin / admin123)
+
+The page is fully functional and demonstrates the widget working end-to-end,
+from program selection through to booking submission.

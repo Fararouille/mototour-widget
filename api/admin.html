@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IONOS Mototour - Admin Panel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+  
+  /* Login */
+  .login-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+  .login-box { background:#1e293b; border-radius:16px; padding:32px; width:100%; max-width:380px; box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+  .login-box h1 { font-size:1.5rem; margin-bottom:4px; }
+  .login-box p { color:#94a3b8; font-size:0.85rem; margin-bottom:24px; }
+  .login-box input { width:100%; padding:12px 14px; border:1px solid #334155; border-radius:10px; background:#0f172a; color:#e2e8f0; font-size:0.9rem; margin-bottom:12px; outline:none; }
+  .login-box input:focus { border-color:#3b82f6; }
+  .login-box button { width:100%; padding:12px; background:#3b82f6; color:#fff; border:none; border-radius:10px; font-size:0.9rem; font-weight:600; cursor:pointer; }
+  .login-box button:hover { background:#2563eb; }
+  .login-error { color:#f87171; font-size:0.8rem; margin-bottom:8px; display:none; }
+
+  /* Layout */
+  .app { display:none; }
+  .app.active { display:flex; }
+  .sidebar { width:220px; background:#1e293b; min-height:100vh; padding:20px 0; position:fixed; left:0; top:0; }
+  .sidebar .logo { padding:0 20px 20px; font-size:1.1rem; font-weight:700; border-bottom:1px solid #334155; }
+  .sidebar .logo small { display:block; color:#64748b; font-size:0.7rem; font-weight:400; margin-top:2px; }
+  .sidebar nav a { display:flex; align-items:center; gap:10px; padding:12px 20px; color:#94a3b8; text-decoration:none; font-size:0.85rem; transition:all 0.15s; }
+  .sidebar nav a:hover { background:#334155; color:#e2e8f0; }
+  .sidebar nav a.active { background:#3b82f6; color:#fff; }
+  .sidebar nav a.cat-indent { padding-left:34px; }
+  .sidebar .cat { display:flex; align-items:center; justify-content:space-between; padding:14px 20px 6px; font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#64748b; cursor:pointer; user-select:none; }
+  .sidebar .cat .caret { display:inline-block; font-size:0.6rem; color:#64748b; transition:transform 0.15s; }
+  .sidebar .cat.open .caret { transform:rotate(90deg); }
+  .sidebar .cat-group { overflow:hidden; }
+  .sidebar .logout { position:absolute; bottom:20px; left:0; right:0; padding:12px 20px; color:#f87171; text-decoration:none; font-size:0.85rem; cursor:pointer; background:none; border:none; text-align:left; width:100%; }
+  .main { margin-left:220px; flex:1; padding:24px 32px; }
+
+  /* Header */
+  .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+  .page-header h2 { font-size:1.5rem; }
+  .btn { padding:10px 20px; border:none; border-radius:10px; font-size:0.85rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+  .btn-primary { background:#3b82f6; color:#fff; }
+  .btn-primary:hover { background:#2563eb; }
+  .btn-danger { background:#ef4444; color:#fff; }
+  .btn-danger:hover { background:#dc2626; }
+  .btn-sm { padding:6px 14px; font-size:0.75rem; }
+  .btn-ghost { background:transparent; color:#94a3b8; border:1px solid #334155; }
+  .btn-ghost:hover { background:#334155; color:#e2e8f0; }
+
+  /* Program filter toolbar */
+  .filter-bar { display:flex; align-items:center; gap:12px; background:#1e293b; border:1px solid #334155; border-radius:12px; padding:12px 16px; margin-bottom:20px; flex-wrap:wrap; }
+  .filter-bar label { font-size:0.75rem; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em; }
+  .filter-bar select { padding:9px 12px; border:1px solid #334155; border-radius:8px; background:#0f172a; color:#e2e8f0; font-size:0.85rem; outline:none; min-width:260px; }
+  .filter-bar select:focus { border-color:#3b82f6; }
+
+  /* Table */
+  .table-wrap { background:#1e293b; border-radius:12px; overflow:hidden; border:1px solid #334155; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; padding:12px 16px; font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; background:#0f172a; }
+  td { padding:12px 16px; font-size:0.85rem; border-top:1px solid #334155; }
+  tr:hover td { background:rgba(59,130,246,0.05); }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:0.7rem; font-weight:600; }
+  .badge-green { background:#064e3b; color:#6ee7b7; }
+  .badge-yellow { background:#713f12; color:#fde68a; }
+  .badge-red { background:#7f1d1d; color:#fca5a5; }
+  .badge-blue { background:#1e3a5f; color:#93c5fd; }
+  .actions { display:flex; gap:6px; }
+
+  /* Modal */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:#1e293b; border-radius:16px; padding:24px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.4); }
+  .modal h3 { font-size:1.1rem; margin-bottom:16px; }
+  .booking-detail .detail-table { width:100%; border-collapse:collapse; }
+  .booking-detail .detail-table td { padding:8px 10px; border-bottom:1px solid #1e293b; font-size:0.85rem; vertical-align:top; }
+  .booking-detail .detail-table td:first-child { color:#94a3b8; width:38%; font-weight:600; }
+  .booking-detail .detail-table td:last-child { color:#e2e8f0; text-align:right; }
+  .modal .form-row { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .modal .form-group { flex:1; min-width:200px; }
+  .modal .form-group label { display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px; font-weight:600; }
+  .modal .form-group input, .modal .form-group select, .modal .form-group textarea {
+    width:100%; padding:10px 12px; border:1px solid #334155; border-radius:8px; background:#0f172a; color:#e2e8f0; font-size:0.85rem; outline:none;
+  }
+  .modal .form-group input:focus, .modal .form-group select:focus { border-color:#3b82f6; }
+  .modal .form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .modal .check-row { display:flex; align-items:center; gap:8px; }
+  .modal .check-row input[type="checkbox"] { width:auto; }
+  .modal .embed-box { margin-top:14px; padding:12px; background:#0f172a; border:1px solid #334155; border-radius:10px; }
+  .modal .embed-box .embed-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+  .modal .embed-box .embed-label { font-size:0.75rem; color:#94a3b8; font-weight:600; }
+  .modal .embed-box .embed-sub { font-size:0.72rem; color:#64748b; margin-bottom:8px; }
+  .modal .embed-box textarea.embed-code { width:100%; box-sizing:border-box; font-family:Consolas,Menlo,monospace; font-size:0.72rem; color:#7dd3fc; background:#0b1120; border:1px solid #1e293b; border-radius:8px; padding:8px; resize:vertical; white-space:pre; }
+  .modal .embed-box .embed-warn { font-size:0.7rem; color:#fbbf24; margin-top:6px; }
+  .modal .embed-box .embed-warn code { color:#fbbf24; }
+  .modal .embed-box .embed-preview { margin-top:6px; font-size:0.75rem; color:#64748b; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .modal .embed-box .embed-preview a { color:#3b82f6; text-decoration:none; }
+  .modal .embed-box .embed-preview a:hover { text-decoration:underline; }
+  .modal .stops-box { margin-top:12px; padding:12px; background:#0f172a; border:1px solid #334155; border-radius:10px; }
+  .modal .stops-box .stops-list { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .modal .stops-box .stop-row { display:flex; align-items:center; gap:8px; background:#0b1120; border:1px solid #1e293b; border-radius:8px; padding:6px 10px; font-size:0.8rem; }
+  .modal .stops-box .stop-idx { background:#1e293b; color:#7dd3fc; border-radius:6px; min-width:22px; text-align:center; padding:2px 4px; font-size:0.7rem; }
+  .modal .stops-box .stop-days { color:#94a3b8; font-size:0.72rem; }
+  .modal .stops-box .stops-add { display:flex; gap:8px; margin-top:8px; }
+  .modal .stops-box .stops-add input { flex:1; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1120; color:#e2e8f0; font-size:0.78rem; box-sizing:border-box; }
+  .modal .stops-box .stops-add input:focus { border-color:#3b82f6; outline:none; }
+  .btn-xs { padding:3px 8px; font-size:0.7rem; }
+  .modal .stops-box .stop-arrows { display:inline-flex; gap:4px; margin-left:auto; }
+  .modal .stops-box .stop-row button:disabled { opacity:0.3; cursor:default; }
+
+  /* Toast */
+  .toast { position:fixed; bottom:24px; right:24px; background:#065f46; color:#ecfdf5; padding:12px 20px; border-radius:10px; font-size:0.85rem; z-index:200; display:none; animation:slideIn 0.3s ease; }
+  @keyframes slideIn { from { transform:translateY(20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+  /* Empty state */
+  .empty-state { text-align:center; padding:48px; color:#64748b; }
+  .empty-state p { margin-top:8px; font-size:0.85rem; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-box">
+    <h1>IONOS Mototour</h1>
+    <p>Panneau d'administration</p>
+    <div class="login-error" id="loginError"></div>
+    <input type="text" id="loginUser" placeholder="Nom d'utilisateur" autofocus>
+    <input type="password" id="loginPass" placeholder="Mot de passe">
+    <button onclick="doLogin()">Se connecter</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="appScreen">
+  <aside class="sidebar">
+    <div class="logo">IONOS Mototour<small>Panneau d'administration</small></div>
+    <nav>
+      <div class="cat open" data-cat="content" onclick="toggleCat('content')">Contenu du circuit <span class="caret">&#9654;</span></div>
+      <div class="cat-group" id="cat-content">
+        <a href="#" data-section="programs" class="active cat-indent" onclick="showSection('programs')">Programmes</a>
+        <a href="#" data-section="motorcycles" class="cat-indent" onclick="showSection('motorcycles')">Motos</a>
+        <a href="#" data-section="topcases" class="cat-indent" onclick="showSection('topcases')">Top cases</a>
+        <a href="#" data-section="valises" class="cat-indent" onclick="showSection('valises')">Valises arri\u00e8re</a>
+        <a href="#" data-section="helmets" class="cat-indent" onclick="showSection('helmets')">Casques</a>
+        <a href="#" data-section="stops" class="cat-indent" onclick="showSection('stops')">Étapes</a>
+        <a href="#" data-section="hotels" class="cat-indent" onclick="showSection('hotels')">Hôtels</a>
+        <a href="#" data-section="activities" class="cat-indent" onclick="showSection('activities')">Activités</a>
+        <a href="#" data-section="dates" class="cat-indent" onclick="showSection('dates')">Dates</a>
+      </div>
+      <div class="cat open" data-cat="book" onclick="toggleCat('book')">Réservations <span class="caret">&#9654;</span></div>
+      <div class="cat-group" id="cat-book">
+        <a href="#" data-section="bookings" onclick="showSection('bookings')">Réservations</a>
+      </div>
+    </nav>
+    <button class="logout" onclick="doLogout()">Déconnexion</button>
+  </aside>
+
+  <div class="main">
+    <!-- Program filter toolbar (hidden on the Programmes section) -->
+    <div class="filter-bar" id="programFilterBar">
+      <label for="programFilter">Filtrer par programme</label>
+      <select id="programFilter" onchange="onProgramFilter()">
+        <option value="">— Tous les programmes —</option>
+      </select>
+      <span id="filterHint" style="font-size:0.78rem;color:#64748b;"></span>
+    </div>
+
+    <!-- PROGRAMS -->
+    <div id="sec-programs" class="section">
+      <div class="page-header">
+        <h2>Programmes</h2>
+        <button class="btn btn-primary" onclick="openModal('program')">+ Nouveau programme</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Code du pack</th><th>Slug</th><th>Durée</th><th>Prix de base</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-programs"></tbody></table></div>
+    </div>
+
+    <!-- MOTORCYCLES -->
+    <div id="sec-motorcycles" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Motos</h2>
+        <button class="btn btn-primary" onclick="openModal('motorcycle')">+ Nouvelle moto</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Marque</th><th>Modèle</th><th>CC</th><th>Année</th><th>Capacité (L)</th><th>Prix/jour</th><th>Programme</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-motorcycles"></tbody></table></div>
+    </div>
+
+    <!-- TOP CASES -->
+    <div id="sec-topcases" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Top cases</h2>
+        <button class="btn btn-primary" onclick="openModal('topcase')">+ Nouveau top case</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Capacité</th><th>Prix</th><th>Programme</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-topcases"></tbody></table></div>
+    </div>
+
+    <!-- VALISES -->
+    <div id="sec-valises" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Valises arri\u00e8re</h2>
+        <button class="btn btn-primary" onclick="openModal('valise')">+ Nouvelle valise</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Capacité</th><th>Prix</th><th>Programme</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-valises"></tbody></table></div>
+    </div>
+
+    <!-- HELMETS -->
+    <div id="sec-helmets" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Casques</h2>
+        <button class="btn btn-primary" onclick="openModal('helmet')">+ Nouveau casque</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Taille</th><th>Prix</th><th>Programme</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-helmets"></tbody></table></div>
+    </div>
+
+    <!-- STOPS -->
+    <div id="sec-stops" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Étapes de l'itinéraire</h2>
+        <button class="btn btn-primary" onclick="openModal('stop')">+ Nouvelle étape</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Lieu</th><th>Jour de</th><th>Jour à</th><th>Programme</th><th>Actions</th></tr></thead><tbody id="tbl-stops"></tbody></table></div>
+    </div>
+
+    <!-- HOTELS -->
+    <div id="sec-hotels" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Hôtels</h2>
+        <button class="btn btn-primary" onclick="openModal('hotel')">+ Nouvel hôtel</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Étoiles</th><th>Lieu</th><th>Prix/nuit</th><th>Programme</th><th>Étape</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-hotels"></tbody></table></div>
+    </div>
+
+    <!-- ACTIVITIES -->
+    <div id="sec-activities" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Activités</h2>
+        <button class="btn btn-primary" onclick="openModal('activity')">+ Nouvelle activité</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Inclus</th><th>Prix supplémentaire</th><th>Programme</th><th>Actions</th></tr></thead><tbody id="tbl-activities"></tbody></table></div>
+    </div>
+
+    <!-- DATES -->
+    <div id="sec-dates" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Dates de départ</h2>
+        <button class="btn btn-primary" onclick="openModal('date')">+ Nouvelle date</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Départ</th><th>Retour</th><th>Places</th><th>Prix spécial</th><th>Programme</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tbl-dates"></tbody></table></div>
+    </div>
+
+    <!-- BOOKINGS -->
+    <div id="sec-bookings" class="section" style="display:none">
+      <div class="page-header">
+        <h2>Réservations</h2>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Client</th><th>Email</th><th>Téléphone</th><th>Voyageurs</th><th>Options</th><th>Programme</th><th>Total</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead><tbody id="tbl-bookings"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = window.location.origin;
+let TOKEN = localStorage.getItem('mototour_token');
+let programs = [];
+
+// ============================================================
+// Auth
+// ============================================================
+async function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  err.style.display = 'none';
+  if (!u || !p) { err.textContent='Veuillez remplir tous les champs'; err.style.display='block'; return; }
+  try {
+    const r = await fetch(BASE+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    if (!r.ok) { const e=await r.json(); throw new Error(e.detail||'Échec de la connexion'); }
+    const d = await r.json();
+    TOKEN = d.access_token;
+    localStorage.setItem('mototour_token', TOKEN);
+    showApp();
+  } catch(e) { err.textContent=e.message; err.style.display='block'; }
+}
+function doLogout() {
+  TOKEN = null;
+  localStorage.removeItem('mototour_token');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appScreen').classList.remove('active');
+}
+async function showApp() {
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').classList.add('active');
+  await loadAll();
+  showSection('programs');
+}
+
+// ============================================================
+// API helpers
+// ============================================================
+function hdrs() { return {'Content-Type':'application/json','Authorization':'Bearer '+TOKEN}; }
+function normalizeApiPath(path) {
+  if (path.startsWith('/admin/')) return '/api/admin' + path.slice('/admin'.length);
+  if (path.startsWith('/widget/')) return '/api/public' + path.slice('/widget'.length);
+  if (path.startsWith('/embed/')) return '/api/public' + path.slice('/embed'.length);
+  return path;
+}
+
+async function api(method, path, body) {
+  const opts = {method, headers:hdrs()};
+  if (body) opts.body = JSON.stringify(body);
+  const normalizedPath = normalizeApiPath(path);
+  const r = await fetch(BASE + normalizedPath, opts);
+  if (r.status === 401) {
+    doLogout();
+    const err = document.getElementById('loginError');
+    if (err) { err.textContent='Session expirée. Veuillez vous reconnecter.'; err.style.display='block'; }
+    throw new Error('Session expirée');
+  }
+  if (!r.ok) { const e=await r.json().catch(()=>({})); throw new Error(e.detail||'Erreur API '+r.status); }
+  return r.json();
+}
+
+// ============================================================
+// Load all data
+// ============================================================
+// Program filter (dropdown in the header toolbar)
+// ============================================================
+let currentProgramId = 0;      // 0 = all programs
+let currentActiveSection = 'programs';
+
+// Query-string suffix (or empty) to append to entity list calls.
+function programQuery() {
+  return currentProgramId ? ('?program_id=' + currentProgramId) : '';
+}
+
+// Rebuild the program <select> options from the loaded programs list.
+function rebuildProgramFilter() {
+  const sel = document.getElementById('programFilter');
+  if (!sel) return;
+  const cur = currentProgramId;
+  sel.innerHTML = '<option value="">— Tous les programmes —</option>' +
+    programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  sel.value = cur ? String(cur) : '';
+  updateFilterHint();
+}
+
+// Called when the user changes the dropdown.
+function onProgramFilter() {
+  currentProgramId = parseInt(document.getElementById('programFilter').value, 10) || 0;
+  updateFilterHint();
+  renderMotorcycles();
+  renderTopCases();
+  renderValises();
+  renderHelmets();
+  renderStops();
+  renderHotels();
+  renderActivities();
+  renderDates();
+  if (currentActiveSection === 'bookings') renderBookings();
+}
+
+// Show a small summary of what is currently filtered.
+function updateFilterHint() {
+  const hint = document.getElementById('filterHint');
+  if (!hint) return;
+  const pm = progMap();
+  hint.textContent = currentProgramId && pm[currentProgramId]
+    ? 'Affichage : ' + pm[currentProgramId].name
+    : 'Affichage : tous les programmes';
+}
+
+// ============================================================
+async function loadAll() {
+  try {
+    programs = (await api('GET','/admin/programs')).programs || [];
+    rebuildProgramFilter();
+    renderPrograms();
+    renderMotorcycles();
+    renderTopCases();
+    renderValises();
+    renderHelmets();
+    renderStops();
+    renderHotels();
+    renderActivities();
+    renderDates();
+    renderBookings();
+  } catch(e) { toast('Erreur lors du chargement des données : '+e.message, true); }
+}
+
+// ============================================================
+// Section navigation
+// ============================================================
+function toggleCat(name) {
+  const head = document.querySelector(`.cat[data-cat="${name}"]`);
+  const group = document.getElementById('cat-'+name);
+  if (!head || !group) return;
+  const isOpen = head.classList.toggle('open');
+  group.style.display = isOpen ? 'block' : 'none';
+}
+
+function showSection(name) {
+  currentActiveSection = name;
+  document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+  document.getElementById('sec-'+name).style.display='block';
+  document.querySelectorAll('.sidebar nav a').forEach(a=>a.classList.toggle('active',a.dataset.section===name));
+  const bar = document.getElementById('programFilterBar');
+  if (bar) bar.style.display = (name==='programs') ? 'none' : 'flex';
+  if (name==='bookings') renderBookings();
+}
+
+// ============================================================
+// Render functions
+// ============================================================
+const progMap = () => { const m={}; programs.forEach(p=>m[p.id]=p); return m; };
+const fmtEuro = (a) => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(a);
+
+function renderPrograms() {
+  const tb = document.getElementById('tbl-programs');
+  if (!programs.length) { tb.innerHTML='<tr><td colspan="7" class="empty-state">Aucun programme pour le moment</td></tr>'; return; }
+  tb.innerHTML = programs.map(p => `<tr>
+    <td><strong>${esc(p.name)}</strong></td>
+    <td><code>${esc(p.package_code||'—')}</code></td>
+    <td><code>${esc(p.slug)}</code></td>
+    <td>${p.duration_days||'-'}J / ${p.duration_nights||'-'}N</td>
+    <td>${fmtEuro(p.base_price)}</td>
+    <td>${p.active?'<span class="badge badge-green">Actif</span>':'<span class="badge badge-red">Inactif</span>'}</td>
+    <td class="actions">
+      <button class="btn btn-ghost btn-sm" onclick="editProgram(${p.id})">Modifier</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteItem('programs',${p.id},'${esc(p.name)}')">Supprimer</button>
+    </td>
+  </tr>`).join('');
+}
+
+function renderMotorcycles() {
+  const tb = document.getElementById('tbl-motorcycles');
+  const pm = progMap();
+  api('GET','/admin/motorcycles'+programQuery()).then(data => {
+    const items = data.motorcycles || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="9" class="empty-state">Aucune moto pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(m => `<tr>
+      <td><strong>${esc(m.brand)}</strong></td>
+      <td>${esc(m.model)}</td>
+      <td>${m.cc||'-'}</td>
+      <td>${m.year||'-'}</td>
+      <td>${m.storage_capacity||'-'} L</td>
+      <td>${fmtEuro(m.price_per_day)}</td>
+      <td>${pm[m.program_id]?pm[m.program_id].name:m.program_id}</td>
+      <td>${m.available?'<span class="badge badge-green">Disponible</span>':'<span class="badge badge-red">Indisponible</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editMotorcycle(${m.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('motorcycles',${m.id},'${esc(m.brand+' '+m.model)}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderTopCases() {
+  const tb = document.getElementById('tbl-topcases');
+  const pm = progMap();
+  api('GET','/admin/top-cases'+programQuery()).then(data => {
+    const items = data.top_cases || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="5" class="empty-state">Aucun top case pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(t => `<tr>
+      <td><strong>${t.liters||'-'} L</strong></td>
+      <td>${fmtEuro(t.price)}</td>
+      <td>${pm[t.program_id]?pm[t.program_id].name:t.program_id}</td>
+      <td>${t.active?'<span class="badge badge-green">Actif</span>':'<span class="badge badge-red">Inactif</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editTopCase(${t.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('top-cases',${t.id},'${t.liters} L')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderValises() {
+  const tb = document.getElementById('tbl-valises');
+  const pm = progMap();
+  api('GET','/admin/valises'+programQuery()).then(data => {
+    const items = data.valises || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="5" class="empty-state">Aucune valise pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(v => `<tr>
+      <td><strong>${v.liters||'-'} L</strong></td>
+      <td>${fmtEuro(v.price)}</td>
+      <td>${pm[v.program_id]?pm[v.program_id].name:v.program_id}</td>
+      <td>${v.active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-red">Inactive</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editValise(${v.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('valises',${v.id},'${v.liters} L')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderHelmets() {
+  const tb = document.getElementById('tbl-helmets');
+  const pm = progMap();
+  api('GET','/admin/helmets'+programQuery()).then(data => {
+    const items = data.helmets || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="5" class="empty-state">Aucun casque pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(h => `<tr>
+      <td><strong>${esc(h.size)}</strong></td>
+      <td>${fmtEuro(h.price)}</td>
+      <td>${pm[h.program_id]?pm[h.program_id].name:h.program_id}</td>
+      <td>${h.active?'<span class="badge badge-green">Actif</span>':'<span class="badge badge-red">Inactif</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editHelmet(${h.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('helmets',${h.id},'${esc(h.size)}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderStops() {
+  const tb = document.getElementById('tbl-stops');
+  const pm = progMap();
+  api('GET','/admin/stops'+programQuery()).then(data => {
+    const items = data.stops || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="6" class="empty-state">Aucune étape d\u2019itin\u00e9raire pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map((s, i) => `<tr>
+      <td>${i+1}</td>
+      <td><strong>${esc(s.location)}</strong></td>
+      <td>Jour ${s.day_from}</td>
+      <td>Jour ${s.day_to}</td>
+      <td>${pm[s.program_id]?pm[s.program_id].name:s.program_id}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editStop(${s.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('stops',${s.id},'${esc(s.location)}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderHotels() {
+  const tb = document.getElementById('tbl-hotels');
+  const pm = progMap();
+  api('GET','/admin/hotels'+programQuery()).then(data => {
+    const items = data.hotels || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="8" class="empty-state">Aucun h\u00f4tel pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(h => `<tr>
+      <td><strong>${esc(h.name)}</strong></td>
+      <td>${'&#9733;'.repeat(h.stars)}${'&#9734;'.repeat(5-h.stars)}</td>
+      <td>${esc(h.location||'-')}</td>
+      <td>${fmtEuro(h.price_per_night)}</td>
+      <td>${pm[h.program_id]?pm[h.program_id].name:h.program_id}</td>
+      <td>${h.stop_id?('Étape #'+h.stop_id):'-'}</td>
+      <td>${h.available?'<span class="badge badge-green">Disponible</span>':'<span class="badge badge-red">Indisponible</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editHotel(${h.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('hotels',${h.id},'${esc(h.name)}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderActivities() {
+  const tb = document.getElementById('tbl-activities');
+  const pm = progMap();
+  api('GET','/admin/activities'+programQuery()).then(data => {
+    const items = data.activities || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="5" class="empty-state">Aucune activit\u00e9 pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(a => `<tr>
+      <td><strong>${esc(a.name)}</strong></td>
+      <td>${a.included?'<span class="badge badge-green">Inclus</span>':'<span class="badge badge-yellow">Suppl\u00e9ment</span>'}</td>
+      <td>${a.extra_price>0?fmtEuro(a.extra_price):'-'}</td>
+      <td>${pm[a.program_id]?pm[a.program_id].name:a.program_id}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editActivity(${a.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('activities',${a.id},'${esc(a.name)}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+function renderDates() {
+  const tb = document.getElementById('tbl-dates');
+  const pm = progMap();
+  api('GET','/admin/dates'+programQuery()).then(data => {
+    const items = data.dates || [];
+    if (!items.length) { tb.innerHTML='<tr><td colspan="7" class="empty-state">Aucune date pour le moment</td></tr>'; return; }
+    tb.innerHTML = items.map(d => `<tr>
+      <td>${d.start_date}</td>
+      <td>${d.end_date}</td>
+      <td>${d.available_spots}</td>
+      <td>${d.price_override!=null?fmtEuro(d.price_override):'-'}</td>
+      <td>${pm[d.program_id]?pm[d.program_id].name:d.program_id}</td>
+      <td>${d.active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-red">Inactive</span>'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="editDate(${d.id})">Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('dates',${d.id},'${d.start_date}')">Supprimer</button>
+      </td>
+    </tr>`).join('');
+  });
+}
+
+async function renderBookings() {
+  const tb = document.getElementById('tbl-bookings');
+  const pm = progMap();
+  const data = await api('GET','/admin/bookings'+programQuery());
+  const items = data.bookings || [];
+  if (!items.length) { tb.innerHTML='<tr><td colspan="11" class="empty-state">Aucune r\u00e9servation pour le moment</td></tr>'; return; }
+  tb.innerHTML = items.map(b => {
+    const sc = b.status==='confirmed'?'badge-green':b.status==='cancelled'?'badge-red':b.status==='completed'?'badge-blue':'badge-yellow';
+    const statusLabel = {pending:'En attente',confirmed:'Confirm\u00e9e',cancelled:'Annul\u00e9e',completed:'Termin\u00e9e'}[b.status]||b.status;
+    const optChips = [];
+    if (b.insurance_accepted) optChips.push('<span class="badge badge-green">Assurance</span>');
+    if (b.passenger_count) optChips.push('<span class="badge badge-blue">Passager x'+b.passenger_count+'</span>');
+    if (b.top_case_label) optChips.push('<span class="badge badge-yellow">Top '+esc(b.top_case_label)+'</span>');
+    if (b.valise_label) optChips.push('<span class="badge badge-yellow">Valise '+esc(b.valise_label)+'</span>');
+    if (b.helmet_label) optChips.push('<span class="badge badge-yellow">Casque '+esc(b.helmet_label)+'</span>');
+    return `<tr>
+      <td>#${b.id}</td>
+      <td>${esc(b.customer_name)}</td>
+      <td>${esc(b.customer_email)}</td>
+      <td>${esc(b.customer_phone||'-')}</td>
+      <td>${b.participants || 1}</td>
+      <td>${optChips.length ? optChips.join(' ') : '<span style="color:#64748b;">—</span>'}</td>
+      <td>${pm[b.program_id]?pm[b.program_id].name:b.program_id}</td>
+      <td>${fmtEuro(b.total_price)}</td>
+      <td><span class="badge ${sc}">${statusLabel}</span></td>
+      <td>${b.created_at?b.created_at.substring(0,10):'-'}</td>
+      <td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="showBookingDetail(${b.id})">Voir plus</button>
+        ${b.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="updateBookingStatus(${b.id},'confirmed')">Confirmer</button>`:''}
+        ${b.status!=='cancelled'?`<button class="btn btn-danger btn-sm" onclick="updateBookingStatus(${b.id},'cancelled')">Annuler</button>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// Booking detail modal
+// ============================================================
+async function showBookingDetail(id) {
+  try {
+    const data = await api('GET','/admin/bookings');
+    const b = (data.bookings||[]).find(x => x.id===id);
+    if (!b) { toast('Réservation introuvable', true); return; }
+    const pm = progMap();
+    const sc = b.status==='confirmed'?'badge-green':b.status==='cancelled'?'badge-red':b.status==='completed'?'badge-blue':'badge-yellow';
+    const statusLabel = {pending:'En attente',confirmed:'Confirmée',cancelled:'Annulée',completed:'Terminée'}[b.status]||b.status;
+    const prog = pm[b.program_id];
+    // Insurance / passenger prices as displayed on the widget
+    const insPrice = prog ? formatPrice(prog.insurance_price||0) : '—';
+    const passPrice = prog ? formatPrice((prog.passenger_price||0)*(b.passenger_count||0)) : '—';
+    const rows = (label, val) => `<tr><td>${label}</td><td><strong>${val}</strong></td></tr>`;
+    const m = document.getElementById('modalContent');
+    m.innerHTML = `
+      <h3><span class="badge ${sc}">${statusLabel}</span> Réservation #${b.id}</h3>
+      <div class="booking-detail">
+        <table class="detail-table">
+          ${rows('Nom', esc(b.customer_name))}
+          ${rows('Email', esc(b.customer_email))}
+          ${rows('Téléphone', esc(b.customer_phone||'—'))}
+          ${rows('Voyageurs', (b.participants||1)+' voyageur(s)')}
+          ${rows('Programme', prog?esc(prog.name):esc(String(b.program_id)))}
+          ${rows('Date de départ', esc(b.date_label||'—'))}
+          ${rows('Moto', esc(b.motorcycle_label||'—'))}
+          ${rows('Top case', esc(b.top_case_label||'—'))}
+          ${rows('Valise', esc(b.valise_label||'—'))}
+          ${rows('Casque', esc(b.helmet_label||'—'))}
+          ${rows('Hôtel', esc(b.hotel_label||'—'))}
+          ${rows('Assurance', b.insurance_accepted?('Oui ('+insPrice+')'):'Non')}
+          ${rows('Passager', b.passenger_count?('Oui x'+b.passenger_count+' ('+passPrice+')'):'Non')}
+          ${rows('Total', fmtEuro(b.total_price))}
+          ${rows('Reçue le', esc((b.created_at||'').substring(0,16).replace('T',' ')))}
+          ${rows('Notes', esc(b.notes||'—'))}
+        </table>
+      </div>
+      <div class="form-actions" style="margin-top:16px">
+        ${b.status==='pending'?`<button class="btn btn-primary" onclick="updateBookingStatus(${b.id},'confirmed');closeModal()">Confirmer</button>`:''}
+        ${b.status!=='cancelled'?`<button class="btn btn-danger" onclick="updateBookingStatus(${b.id},'cancelled');closeModal()">Annuler</button>`:''}
+        <button class="btn btn-ghost" onclick="closeModal()">Fermer</button>
+      </div>`;
+    document.getElementById('modalOverlay').classList.add('open');
+  } catch(e) { toast(e.message, true); }
+}
+
+function formatPrice(v) {
+  return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v||0);
+}
+
+// ============================================================
+// Program options helper
+// ============================================================
+function progOpts(selected) {
+  return programs.map(p => `<option value="${p.id}" ${p.id==selected?'selected':''}>${esc(p.name)}</option>`).join('');
+}
+
+function stopOpts(programId, selected) {
+  return programs.filter(p => !programId || p.id===programId)
+    .map(p => p.stops ? p.stops.map(s => `<option value="${s.id}" ${s.id==selected?'selected':''}>#${s.sort_order||0} ${esc(s.location)}</option>`).join('') : '')
+    .join('');
+}
+
+// ============================================================
+// Modals
+// ============================================================
+function openModal(type, item) {
+  const m = document.getElementById('modalContent');
+  const isEdit = !!item;
+  const fem = ['motorcycle','stop','activity','date'].includes(type);
+  const labelMap = {program:'programme',motorcycle:'moto',stop:'étape',hotel:'hôtel',activity:'activité',date:'date',topcase:'top case',valise:'valise',helmet:'casque'};
+  const disp = labelMap[type]||type;
+  const cleanTitle = isEdit
+    ? ('Modifier '+(fem?'la ':'le ')+disp)
+    : ((fem?'Nouvelle ':'Nouveau ')+disp);
+
+  let html = `<h3>${cleanTitle}</h3>`;
+
+  if (type==='program') {
+    html += `<div class="form-row"><div class="form-group"><label>Nom</label><input id="f-name" value="${esc(item?.name||'')}"></div>
+      <div class="form-group"><label>Code du pack</label><input id="f-package_code" placeholder="ex. ALPS-01" value="${esc(item?.package_code||'')}" oninput="updateEmbedCode()"></div></div>`;
+    html += `<div class="form-group"><label>Slug</label><input id="f-slug" value="${esc(item?.slug||'')}" oninput="updateEmbedCode()"></div>`;
+    html += `<div class="form-group"><label>Description</label><textarea id="f-desc" rows="2">${esc(item?.description||'')}</textarea></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Durée (jours)</label><input type="number" id="f-days" value="${item?.duration_days||8}"></div>
+      <div class="form-group"><label>Durée (nuits)</label><input type="number" id="f-nights" value="${item?.duration_nights||7}"></div>
+      <div class="form-group"><label>Prix de base (EUR)</label><input type="number" id="f-price" value="${item?.base_price||0}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Prix assurance (EUR)</label><input type="number" id="f-insurance_price" value="${item?.insurance_price||0}"></div>
+      <div class="form-group"><label>Prix passager (EUR)</label><input type="number" id="f-passenger_price" value="${item?.passenger_price||0}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>URL de l\u2019image</label><input id="f-image" value="${esc(item?.image||'')}"></div>
+      <div class="form-group"><label>Actif</label><div class="check-row"><input type="checkbox" id="f-active" ${item?.active!==false?'checked':''}><label for="f-active">Actif</label></div></div></div>`;
+    html += `<div class="embed-box" id="embedBox">
+      <div class="embed-head"><span class="embed-label">📋 Code du widget \u00e0 coller sur IONOS</span><button type="button" class="btn btn-ghost btn-sm" onclick="copyEmbedCode()">Copier</button></div>
+      <div class="embed-sub">Collez ce code dans un bloc « HTML » sur la page IONOS du pack. Il contient d\u00e9j\u00e0 l\u2019identifiant du pack.</div>
+      <textarea id="f-embed_code" class="embed-code" rows="4" readonly spellcheck="false" onclick="this.select()"></textarea>
+      <div class="embed-warn">⚠️ Ne pas ajouter <code>loading="lazy"</code> \u00e0 l\u2019iframe \u2014 le widget se r\u00e9initialiserait au scroll.</div>
+      <div class="embed-preview"><span id="f-embed_used"></span><a id="f-embed_preview" href="#" target="_blank" rel="noopener">Ouvrir un aper\u00e7u ↗</a></div>
+    </div>`;
+    html += (isEdit
+      ? `<div class="stops-box" id="stopsBox">
+        <div class="embed-head"><span class="embed-label">🗺️ \u00c9tapes de l\u2019itin\u00e9raire</span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addProgramStop(${item.id})">+ Ajouter</button></div>
+        <div class="stops-list" id="stopsList"><span style="color:#64748b;font-size:0.75rem;">Chargement…</span></div>
+        <div class="stops-add">
+          <input id="f-stop_loc" placeholder="Ville (ex. Marrakech)">
+          <input type="number" id="f-stop_dfrom" placeholder="Jour de" value="1" style="width:70px">
+          <input type="number" id="f-stop_dto" placeholder="Jour \u00e0" value="1" style="width:70px">
+        </div>
+      </div>`
+      : `<div class="stops-box"><div class="embed-sub">Enregistrez d\u2019abord le programme, puis ajoutez ses \u00e9tapes ici.</div></div>`);
+  }
+  else if (type==='motorcycle') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Marque</label><input id="f-brand" value="${esc(item?.brand||'')}"></div>
+      <div class="form-group"><label>Mod\u00e8le</label><input id="f-model" value="${esc(item?.model||'')}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Ann\u00e9e</label><input type="number" id="f-year" value="${item?.year||''}"></div>
+      <div class="form-group"><label>CC</label><input type="number" id="f-cc" value="${item?.cc||''}"></div>
+      <div class="form-group"><label>Capacit\u00e9 (litres)</label><input type="number" id="f-storage_capacity" value="${item?.storage_capacity||0}"></div>
+      <div class="form-group"><label>Prix/jour (EUR)</label><input type="number" id="f-price_per_day" value="${item?.price_per_day||0}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>URL de l\u2019image</label><input id="f-image" value="${esc(item?.image||'')}"></div>
+      <div class="form-group"><label>Disponible</label><div class="check-row"><input type="checkbox" id="f-available" ${item?.available!==false?'checked':''}><label for="f-available">Disponible</label></div></div></div>`;
+  }
+  else if (type==='topcase' || type==='valise') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Capacit\u00e9 (litres)</label><input type="number" id="f-liters" value="${item?.liters||0}"></div>
+      <div class="form-group"><label>Prix (EUR)</label><input type="number" id="f-price" value="${item?.price||0}"></div></div>`;
+    html += `<div class="form-group"><label>Actif</label><div class="check-row"><input type="checkbox" id="f-active" ${item?.active!==false?'checked':''}><label for="f-active">Actif</label></div></div>`;
+  }
+  else if (type==='helmet') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Taille</label><input id="f-size" value="${esc(item?.size||'')}"></div>
+      <div class="form-group"><label>Prix (EUR)</label><input type="number" id="f-price" value="${item?.price||0}"></div></div>`;
+    html += `<div class="form-group"><label>Actif</label><div class="check-row"><input type="checkbox" id="f-active" ${item?.active!==false?'checked':''}><label for="f-active">Actif</label></div></div>`;
+  }
+  else if (type==='hotel') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id" onchange="refreshStopOpts()">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-group"><label>\u00c9tape (itin\u00e9raire)</label><select id="f-stop_id"><option value="">-- Aucune --</option></select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Nom</label><input id="f-name" value="${esc(item?.name||'')}"></div>
+      <div class="form-group"><label>\u00c9toiles</label><select id="f-stars"><option ${item?.stars===1?'selected':''}>1</option><option ${item?.stars===2?'selected':''}>2</option><option ${(item?.stars||3)===3?'selected':''}>3</option><option ${item?.stars===4?'selected':''}>4</option><option ${item?.stars===5?'selected':''}>5</option></select></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Lieu</label><input id="f-location" value="${esc(item?.location||'')}"></div>
+      <div class="form-group"><label>Prix/nuit (EUR)</label><input type="number" id="f-price_per_night" value="${item?.price_per_night||0}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>URL de l\u2019image</label><input id="f-image" value="${esc(item?.image||'')}"></div>
+      <div class="form-group"><label>Disponible</label><div class="check-row"><input type="checkbox" id="f-available" ${item?.available!==false?'checked':''}><label for="f-available">Disponible</label></div></div></div>`;
+  }
+  else if (type==='stop') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-group"><label>Lieu (ville)</label><input id="f-location" value="${esc(item?.location||'')}"></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Jour de</label><input type="number" id="f-day_from" value="${item?.day_from||1}"></div>
+      <div class="form-group"><label>Jour \u00e0</label><input type="number" id="f-day_to" value="${item?.day_to||1}"></div>
+      <div class="form-group"><label>Ordre</label><input type="number" id="f-sort_order" value="${item?.sort_order||0}"></div></div>`;
+  }
+  else if (type==='activity') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Nom</label><input id="f-name" value="${esc(item?.name||'')}"></div>
+      <div class="form-group"><label>Prix suppl\u00e9mentaire (EUR)</label><input type="number" id="f-extra_price" value="${item?.extra_price||0}"></div></div>`;
+    html += `<div class="form-group"><label>Description</label><textarea id="f-description" rows="2">${esc(item?.description||'')}</textarea></div>`;
+    html += `<div class="form-group"><label>Incluse</label><div class="check-row"><input type="checkbox" id="f-included" ${item?.included!==false?'checked':''}><label for="f-included">Incluse dans le prix de base</label></div></div>`;
+  }
+  else if (type==='date') {
+    html += `<div class="form-group"><label>Programme</label><select id="f-program_id">${progOpts(item?.program_id)}</select></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Date de d\u00e9part</label><input type="date" id="f-start_date" value="${item?.start_date||''}"></div>
+      <div class="form-group"><label>Date de retour</label><input type="date" id="f-end_date" value="${item?.end_date||''}"></div></div>`;
+    html += `<div class="form-row"><div class="form-group"><label>Places disponibles</label><input type="number" id="f-available_spots" value="${item?.available_spots||20}"></div>
+      <div class="form-group"><label>Prix sp\u00e9cial (EUR, vide = prix de base)</label><input type="number" id="f-price_override" value="${item?.price_override!=null?item.price_override:''}"></div></div>`;
+    html += `<div class="form-group"><label>Active</label><div class="check-row"><input type="checkbox" id="f-active" ${item?.active!==false?'checked':''}><label for="f-active">Active</label></div></div>`;
+  }
+
+  const saveType = isEdit ? type : type;
+  const idAttr = isEdit ? `data-id="${item.id}"` : '';
+  html += `<div class="form-actions"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="f-save" onclick="saveItem('${saveType}',${isEdit?item.id:'null'})">Enregistrer</button></div>`;
+
+  m.innerHTML = html;
+  if (type==='program') updateEmbedCode();
+  if (type==='program' && item) loadProgramStops(item.id);
+  if (type==='hotel' && item) window._currentStopId = item.stop_id || null;
+  else window._currentStopId = null;
+  if (type==='hotel') refreshStopOpts();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+// ============================================================
+// Widget embed code (program modal)
+// ============================================================
+function updateEmbedCode() {
+  const ta = document.getElementById('f-embed_code');
+  if (!ta) return;
+  const slug = (v('f-slug')||'').trim();
+  const pkg  = (v('f-package_code')||'').trim();
+  const name = (v('f-name')||'').trim();
+  const key  = slug ? ('program_slug=' + encodeURIComponent(slug)) : (pkg ? ('package_code=' + encodeURIComponent(pkg)) : '');
+  const link = document.getElementById('f-embed_preview');
+  const used = document.getElementById('f-embed_used');
+  if (!key) {
+    ta.value = '<!-- Enregistrez le programme (nom + slug) pour obtenir le code du widget -->';
+    if (link) { link.style.display = 'none'; }
+    if (used) used.textContent = 'Enregistrez le pack avec un slug pour g\u00e9n\u00e9rer le code du widget.';
+    return;
+  }
+  const url = 'https://mototour-api.nileaviation.workers.dev/embed/widget?' + key;
+  const ident = slug ? ('Slug \u00ab ' + slug + ' \u00bb') : ('Code du pack \u00ab ' + pkg + ' \u00bb');
+  ta.value = (name ? ('<!-- Mototour ' + name + ' -->\n') : '') +
+    '<iframe src="' + url + '"\n        width="100%" height="1200" style="border:none;border-radius:16px;display:block;background:#f8fafc;"\n        allow="payment"></iframe>';
+  if (link) { link.href = url; link.style.display = ''; }
+  if (used) used.textContent = 'Identifiant utilis\u00e9 : ' + ident + ' \u2014 code du pack et slug marchent tous les deux.';
+}
+
+function copyEmbedCode() {
+  const ta = document.getElementById('f-embed_code');
+  if (!ta || !ta.value || ta.value.indexOf('<iframe') === -1) {
+    return toast('Enregistrez d\u2019abord le pack pour obtenir le code.', true);
+  }
+  ta.focus(); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  if (ok) return toast('Code copi\u00e9 \u2713');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value)
+      .then(() => toast('Code copi\u00e9 \u2713'))
+      .catch(() => toast('S\u00e9lectionnez le code puis Ctrl+C'));
+    return;
+  }
+  toast('S\u00e9lectionnez le code puis Ctrl+C');
+}
+
+// ============================================================
+// Program stops (etapes) embedded in the program modal
+// ============================================================
+async function loadProgramStops(pid) {
+  const list = document.getElementById('stopsList');
+  if (!list) return;
+  try {
+    const d = await api('GET','/admin/stops?program_id='+pid);
+    window._progStops = d.stops || [];
+    renderStopsList(pid);
+  } catch(e) {
+    list.innerHTML = '<span style="color:#ef4444;font-size:0.75rem;">'+esc(e.message)+'</span>';
+  }
+}
+
+function renderStopsList(pid) {
+  const list = document.getElementById('stopsList');
+  if (!list) return;
+  const items = window._progStops || [];
+  if (!items.length) {
+    list.innerHTML = '<span style="color:#64748b;font-size:0.75rem;">Aucune \u00e9tape pour le moment \u2014 ajoutez les villes du circuit.</span>';
+    return;
+  }
+  list.innerHTML = items.map((s,i)=>`<div class="stop-row">
+    <span class="stop-idx">${i+1}</span>
+    <strong>${esc(s.location)}</strong>
+    <span class="stop-days">J${s.day_from}-J${s.day_to}</span>
+    <span class="stop-arrows">
+      <button type="button" class="btn btn-ghost btn-xs" ${i===0?'disabled':''} title="Monter" onclick="moveProgramStop(${pid},${i},-1)">▲</button>
+      <button type="button" class="btn btn-ghost btn-xs" ${i===items.length-1?'disabled':''} title="Descendre" onclick="moveProgramStop(${pid},${i},1)">▼</button>
+    </span>
+    <button class="btn btn-danger btn-xs" title="Supprimer" onclick="deleteProgramStop(${pid},${s.id})">✕</button>
+  </div>`).join('');
+}
+
+async function persistStopsOrder(pid) {
+  const items = window._progStops || [];
+  for (let i=0;i<items.length;i++) {
+    const order = i+1;
+    if (items[i].sort_order !== order) {
+      await api('PUT','/admin/stops/'+items[i].id,{program_id:pid,location:items[i].location,day_from:items[i].day_from,day_to:items[i].day_to,sort_order:order});
+      items[i].sort_order = order;
+    }
+  }
+}
+
+async function moveProgramStop(pid, i, dir) {
+  const items = window._progStops || [];
+  const j = i + dir;
+  if (j<0 || j>=items.length) return;
+  const tmp = items[i]; items[i]=items[j]; items[j]=tmp;
+  renderStopsList(pid);
+  await persistStopsOrder(pid);
+  renderStops();
+}
+
+async function addProgramStop(pid) {
+  const loc = (document.getElementById('f-stop_loc')||{}).value || '';
+  if (!loc.trim()) return toast('Entrez la ville de l\u2019\u00e9tape', true);
+  const df = int('f-stop_dfrom') || 1;
+  const dt = int('f-stop_dto') || df;
+  const created = await api('POST','/admin/stops',{program_id:pid,location:loc.trim(),day_from:df,day_to:dt,sort_order:0});
+  (window._progStops||[]).push(created);
+  document.getElementById('f-stop_loc').value='';
+  toast('\u00c9tape ajout\u00e9e \u2713');
+  renderStopsList(pid);
+  await persistStopsOrder(pid);
+  renderStops();
+}
+
+async function deleteProgramStop(pid, id) {
+  if (!confirm('Supprimer cette \u00e9tape ?')) return;
+  await api('DELETE','/admin/stops/'+id);
+  window._progStops = (window._progStops||[]).filter(s=>s.id!==id);
+  toast('Supprim\u00e9e !');
+  renderStopsList(pid);
+  await persistStopsOrder(pid);
+  renderStops();
+}
+
+// ============================================================
+// Save items
+// ============================================================
+async function saveItem(type, id) {
+  try {
+    if (type==='program') {
+      const body = {
+        name: v('f-name'), slug: v('f-slug'), package_code: v('f-package_code')||null,
+        description: v('f-desc'),
+        duration_days: int('f-days'), duration_nights: int('f-nights'),
+        base_price: float('f-price'), image: v('f-image')||null,
+        insurance_price: float('f-insurance_price'), passenger_price: float('f-passenger_price'),
+        active: chk('f-active'),
+      };
+      if (!body.name || !body.slug) throw new Error('Le nom et le slug sont obligatoires');
+      if (id) await api('PUT','/admin/programs/'+id, body);
+      else await api('POST','/admin/programs', body);
+    }
+    else if (type==='motorcycle') {
+      const body = {
+        program_id: int('f-program_id'), brand: v('f-brand'), model: v('f-model'),
+        year: int('f-year')||null, cc: int('f-cc')||null,
+        image: v('f-image')||null, price_per_day: float('f-price_per_day'),
+        available: chk('f-available'),
+      };
+      if (!body.brand || !body.model) throw new Error('La marque et le mod\u00e8le sont obligatoires');
+      if (id) await api('PUT','/admin/motorcycles/'+id, body);
+      else await api('POST','/admin/motorcycles', body);
+    }
+    else if (type==='topcase' || type==='valise') {
+      const body = {
+        program_id: int('f-program_id'),
+        liters: float('f-liters'), price: float('f-price'),
+        active: chk('f-active'),
+      };
+      const path = type==='topcase' ? '/admin/top-cases' : '/admin/valises';
+      if (id) await api('PUT', path + '/' + id, body);
+      else await api('POST', path, body);
+    }
+    else if (type==='helmet') {
+      const body = {
+        program_id: int('f-program_id'),
+        size: v('f-size'), price: float('f-price'),
+        active: chk('f-active'),
+      };
+      if (!body.size) throw new Error('La taille est obligatoire');
+      if (id) await api('PUT','/admin/helmets/'+id, body);
+      else await api('POST','/admin/helmets', body);
+    }
+    else if (type==='hotel') {
+      const body = {
+        program_id: int('f-program_id'), name: v('f-name'),
+        stars: int('f-stars'), location: v('f-location')||null,
+        image: v('f-image')||null, price_per_night: float('f-price_per_night'),
+        stop_id: int('f-stop_id')||null,
+        available: chk('f-available'),
+      };
+      if (!body.name) throw new Error('Le nom est obligatoire');
+      if (id) await api('PUT','/admin/hotels/'+id, body);
+      else await api('POST','/admin/hotels', body);
+    }
+    else if (type==='stop') {
+      const body = {
+        program_id: int('f-program_id'), location: v('f-location'),
+        day_from: int('f-day_from'), day_to: int('f-day_to'),
+        sort_order: int('f-sort_order'),
+      };
+      if (!body.location) throw new Error('Le lieu est obligatoire');
+      if (id) await api('PUT','/admin/stops/'+id, body);
+      else await api('POST','/admin/stops', body);
+    }
+    else if (type==='activity') {
+      const body = {
+        program_id: int('f-program_id'), name: v('f-name'),
+        description: v('f-description')||null, included: chk('f-included'),
+        extra_price: float('f-extra_price'),
+      };
+      if (!body.name) throw new Error('Le nom est obligatoire');
+      if (id) await api('PUT','/admin/activities/'+id, body);
+      else await api('POST','/admin/activities', body);
+    }
+    else if (type==='date') {
+      const body = {
+        program_id: int('f-program_id'), start_date: v('f-start_date'),
+        end_date: v('f-end_date'), available_spots: int('f-available_spots'),
+        price_override: v('f-price_override')?float('f-price_override'):null,
+        active: chk('f-active'),
+      };
+      if (!body.start_date || !body.end_date) throw new Error('Les dates de d\u00e9part et de retour sont obligatoires');
+      if (id) await api('PUT','/admin/dates/'+id, body);
+      else await api('POST','/admin/dates', body);
+    }
+    closeModal();
+    const labelMap = {program:'programme',motorcycle:'moto',stop:'étape',hotel:'hôtel',activity:'activité',date:'date',topcase:'top case',valise:'valise',helmet:'casque'};
+    const disp = (labelMap[type]||type);
+    toast((id?'Modifié : ':'Créé : ')+disp.toUpperCase()+' !');
+    await loadAll();
+  } catch(e) { toast(e.message, true); }
+}
+
+// ============================================================
+// Edit helpers
+// ============================================================
+async function editProgram(id) { const p=programs.find(x=>x.id===id); if(p) openModal('program',p); }
+async function editMotorcycle(id) { const d=await api('GET','/admin/motorcycles'); const m=(d.motorcycles||[]).find(x=>x.id===id); if(m) openModal('motorcycle',m); }
+async function editTopCase(id) { const d=await api('GET','/admin/top-cases'); const t=(d.top_cases||[]).find(x=>x.id===id); if(t) openModal('topcase',t); }
+async function editValise(id) { const d=await api('GET','/admin/valises'); const v=(d.valises||[]).find(x=>x.id===id); if(v) openModal('valise',v); }
+async function editHelmet(id) { const d=await api('GET','/admin/helmets'); const h=(d.helmets||[]).find(x=>x.id===id); if(h) openModal('helmet',h); }
+async function editHotel(id) { const d=await api('GET','/admin/hotels'); const h=(d.hotels||[]).find(x=>x.id===id); if(h) openModal('hotel',h); }
+async function editActivity(id) { const d=await api('GET','/admin/activities'); const a=(d.activities||[]).find(x=>x.id===id); if(a) openModal('activity',a); }
+async function editDate(id) { const d=await api('GET','/admin/dates'); const dt=(d.dates||[]).find(x=>x.id===id); if(dt) openModal('date',dt); }
+async function editStop(id) { const d=await api('GET','/admin/stops'); const s=(d.stops||[]).find(x=>x.id===id); if(s) openModal('stop',s); }
+
+function refreshStopOpts() {
+  const pid = document.getElementById('f-program_id') ? int('f-program_id') : null;
+  const sel = document.getElementById('f-stop_id');
+  if (!sel) return;
+  const cur = window._currentStopId || null;
+  api('GET','/admin/stops'+(pid?'?program_id='+pid:'')).then(d => {
+  sel.innerHTML = '<option value="">-- Aucune --</option>' + (d.stops||[]).map(s =>
+    `<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.location)} (J${s.day_from}-${s.day_to})</option>`).join('');
+  });
+}
+
+// ============================================================
+// Delete
+// ============================================================
+async function deleteItem(type, id, name) {
+  if (!confirm('Supprimer "'+name+'" ? Cette action est irr\u00e9versible.')) return;
+  try {
+    await api('DELETE','/admin/'+type+'/'+id);
+    toast('Supprim\u00e9 !');
+    await loadAll();
+  } catch(e) { toast(e.message, true); }
+}
+
+// ============================================================
+// Booking status
+// ============================================================
+async function updateBookingStatus(id, status) {
+  try {
+    await api('PUT','/admin/bookings/'+id+'/status?status_val='+status);
+    toast('R\u00e9servation mise \u00e0 jour !');
+    await renderBookings();
+  } catch(e) { toast(e.message, true); }
+}
+
+// ============================================================
+// Helpers
+// ============================================================
+function v(id) { return (document.getElementById(id)?.value||'').trim(); }
+function int(id) { return parseInt(v(id))||0; }
+function float(id) { return parseFloat(v(id))||0; }
+function chk(id) { return document.getElementById(id)?.checked||false; }
+function esc(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function toast(msg, isErr) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=isErr?'#7f1d1d':'#065f46';
+  t.style.display='block';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.style.display='none',3000);
+}
+
+// ============================================================
+// Init
+// ============================================================
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+if (TOKEN) { showApp(); }
+</script>
+</body>
+</html>

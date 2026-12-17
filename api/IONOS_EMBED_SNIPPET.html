@@ -1,0 +1,36 @@
+<!--
+  IONOS Mototour Widget - Embed Snippet v3 (REFRESH-PROOF)
+
+  v3 fixes the scroll-refresh problem for good:
+  1. The iframe is created by JavaScript AFTER the page loads, so IONOS's
+     lazy-loading (which only applies to iframes it parses from static HTML)
+     never touches it. No loading="lazy" is ever set.
+  2. Idempotent guard (host.querySelector('iframe')): if IONOS re-executes
+     this script on scroll, it sees the iframe already exists and does NOTHING.
+     The widget is never re-created, so it never reloads.
+
+  Usage:
+  1) Copy this WHOLE block into ONE IONOS HTML widget
+  2) Change data-program-slug to the program you want
+     (default / correct value: atlas-morocco)
+-->
+<div id="ionos-mototour-embed"></div>
+<script data-program-slug="atlas-morocco">
+(function(){
+  var host = document.getElementById('ionos-mototour-embed');
+  if (!host) return;
+  // REFRESH GUARD: if the iframe already exists, never create another one.
+  if (host.querySelector('iframe')) return;
+
+  var el = document.currentScript;
+  var SLUG = (el && el.getAttribute('data-program-slug')) || 'atlas-morocco';
+
+  var f = document.createElement('iframe');
+  f.src = 'https://mototour-api.nileaviation.workers.dev/embed/widget?program_slug=' + encodeURIComponent(SLUG);
+  f.width = '100%';
+  f.height = '1200';
+  f.style.cssText = 'border:none;border-radius:16px;display:block;background:#f8fafc;';
+  f.setAttribute('allow', 'payment');
+  host.appendChild(f);
+})();
+</script>

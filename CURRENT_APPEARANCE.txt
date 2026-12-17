@@ -1,0 +1,60 @@
+CURRENT APPEARANCE DESCRIPTION
+
+The test page (test-widget.html) currently shows:
+
+1. TOP HEADER
+   - Dark blue background (#1e3a5f)
+   - White page title: 'IONOS Mototour Widget - Live Demo'
+   - Padding: 20px margin bottom
+
+2. SECTION 1 - EMBEDDED WIDGET
+   - White card with #e2e8f0 border and drop shadow
+   - 16px border radius
+   - 950px height iframe
+   - Shows LIVE widget for 'Alps Mountain Tour' program
+   - Iframe contains:
+     • Program header with name + description + duration (14D/13N)
+     • Date selector dropdown with available spots counter
+     • Motorcycle cards area (BMW R1250GS, 1250cc, $110/day)
+     • Hotel options (Alpine Lodge, 4★, Zermatt, $180/night)
+     • Live price breakdown that updates interactively
+     • Booking form (name, email, phone, notes fields)
+     • Submit booking request button
+
+3. SECTION 2 - HOW IT FUNCTIONS
+   - Numbered list (1-5) describing user journey
+   - Step 1: Program loads with dates/motorcycles/hotels
+   - Step 2: User selects departure date
+   - Step 3: User chooses motorcycle
+   - Step 4: User selects hotel
+   - Step 5: Live price updates + booking form + submit
+
+4. SECTION 3 - EMBED SNIPPET
+   - Gray-background textarea (code style)
+   - Contains exact HTML+JS to copy into IONOS
+   - Has data-api-url and data-program-slug attributes
+
+5. SECTION 4 - ADMIN PANEL
+   - Login credentials displayed: 'admin' / 'admin123'
+   - Colored box highlighting default credentials
+   - Link: 'Open Admin Panel in new tab' (http://127.0.0.1:8001/admin-panel)
+
+6. VISUAL THEME:
+   - Primary color: #1e3a5f (dark blue) for headers/accents
+   - Secondary: #64748b (slate gray) for text/descriptions
+   - Card background: #fff (white)
+   - Borders: #e2e8f0 (light gray)
+   - Shadows: rgba(0,0,0,0.05) for depth
+   - Font system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif
+   - All elements have 16px border-radius
+   - Spacing scale: 16px, 20px, 24px throughout
+
+7. RESPONSIVE:
+   - Design collapses gracefully below 600px mobile width
+   - Iframe stacks full-width
+   - Text scales down appropriately
+   - Touch-friendly tap areas maintained
+
+8. The page is LIVE and the iframe widget is functional - users can
+   actually select dates, choose motorcycles/hotels, watch prices update,
+   and submit booking requests.
